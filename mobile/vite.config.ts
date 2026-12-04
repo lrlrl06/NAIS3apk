@@ -13,6 +13,14 @@ const entry = {
   resolveId: (source: string) => (source === '/src/main.tsx' ? resolve(__dirname, 'src/boot.ts') : null)
 }
 
+// 이미지 주소(nais-image://)를 웹뷰가 같은 출처로 읽는 경로로 바꾼다. MainActivity가 가로채 내장 Node로 넘긴다
+const imageUrls = {
+  name: 'nais-mobile-image-urls',
+  enforce: 'pre' as const,
+  transform: (code: string) =>
+    code.includes('nais-image://local/') ? code.replaceAll('nais-image://local/', '/__nais/image') : null
+}
+
 const viewport = {
   name: 'nais-mobile-viewport',
   transformIndexHtml: (html: string) =>
@@ -29,6 +37,6 @@ export default defineConfig({
       '@shared': resolve(root, 'src/shared')
     }
   },
-  plugins: [entry, viewport, react(), tailwindcss()],
+  plugins: [entry, imageUrls, viewport, react(), tailwindcss()],
   build: { outDir: resolve(__dirname, 'www'), emptyOutDir: true }
 })
