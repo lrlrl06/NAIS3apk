@@ -1,8 +1,9 @@
 // 원본 메인 프로세스(src/main)를 내장 Node(18)용으로 묶어 nodejs/dist 에 내고,
 // 실행에 필요한 것(node_modules, resources)과 함께 www/nodejs 로 옮긴다
+import { transformAsync } from '@babel/core'
 import { build } from 'esbuild'
 import { execSync } from 'node:child_process'
-import { cpSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,7 +20,7 @@ const options = {
   target: 'node18',
   format: 'cjs',
   logLevel: 'warning',
-  external: ['bridge', 'sharp', '@img/*', 'node-sqlite3-wasm'],
+  external: ['bridge', 'sharp', '@img/*', 'node-sqlite3-wasm', 'regexpu-core', 'unorm', './polyfills.js', './app.js'],
   alias: {
     electron: shim('electron.ts'),
     'electron-updater': shim('electron-updater.ts'),
@@ -57,11 +58,30 @@ const electronVite = {
   }
 }
 
-rmSync(out, { recursive: true, force: true })
-await build({ ...options, entryPoints: [join(mobile, 'backend/main.ts')], outfile: join(out, 'main.js'), plugins: [electronVite] })
-for (const [name, source] of workers) {
-  await build({ ...options, entryPoints: [source], outfile: join(out, name), plugins: [electronVite] })
+// 폰용 Node에는 ICU가 없다 — 유니코드 속성 정규식 리터럴은 문법 오류라 여기서 문자 범위로 풀어 쓴다.
+// (new RegExp 로 만드는 것은 polyfills 가 실행 중에 맡는다)
+async function withoutIcu(file) {
+  const { code } = await transformAsync(readFileSync(file, 'utf8'), {
+    babelrc: false,
+    configFile: false,
+    compact: false,
+    cwd: mobile,
+    plugins: ['@babel/plugin-transform-unicode-sets-regex', '@babel/plugin-transform-unicode-property-regex']
+  })
+  writeFileSync(file, code)
 }
+
+const entry = (source, name, extra = {}) =>
+  build({ ...options, entryPoints: [source], outfile: join(out, name), plugins: [electronVite], ...extra })
+// 메인·워커 번들은 맨 앞에서 polyfills 를 부른다 (워커 스레드는 전역이 따로다)
+const withPolyfills = { banner: { js: "require('./polyfills.js');" } }
+
+rmSync(out, { recursive: true, force: true })
+await entry(join(mobile, 'backend/loader.ts'), 'main.js')
+await entry(join(mobile, 'backend/polyfills.ts'), 'polyfills.js')
+await entry(join(mobile, 'backend/main.ts'), 'app.js', withPolyfills)
+for (const [name, source] of workers) await entry(source, name, withPolyfills)
+for (const name of ['app.js', ...workers.keys()]) await withoutIcu(join(out, name))
 
 execSync('npm ci --force --omit=optional --no-audit --no-fund', { cwd: project, stdio: 'inherit' })
 for (const name of ['tags.json', 't5_tokenizer.json', 'qwen35']) {
@@ -70,4 +90,4 @@ for (const name of ['tags.json', 't5_tokenizer.json', 'qwen35']) {
 const www = join(mobile, 'www/nodejs')
 rmSync(www, { recursive: true, force: true })
 cpSync(project, www, { recursive: true })
-console.log(`backend ${version}: main.js + ${[...workers.keys()].join(', ')}`)
+console.log(`backend ${version}: main.js, app.js + ${[...workers.keys()].join(', ')}`)

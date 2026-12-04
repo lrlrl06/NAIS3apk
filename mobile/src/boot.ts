@@ -88,4 +88,7 @@ fromNode('host:error', (title: string, body: string) => notice(title, body))
 fromNode('host:openExternal', (url: string) => void window.open(url, '_blank'))
 fromNode('host:reload', () => notice('NAIS3', '변경을 적용하려면 앱을 완전히 닫았다가 다시 열어 주세요'))
 
+// 웹뷰가 듣기 전에 뒷단이 보낸 시작 오류를 다시 받는다 (mobile/backend/loader.ts)
+void toNode('host:hello')
+
 import('@renderer/main')

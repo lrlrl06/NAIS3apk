@@ -6,6 +6,8 @@
   "dependencies": {
     "@img/sharp-wasm32": "0.34.5",
     "node-sqlite3-wasm": "0.8.61",
-    "sharp": "0.34.5"
+    "regexpu-core": "^6.2.0",
+    "sharp": "0.34.5",
+    "unorm": "^1.6.0"
   }
 }

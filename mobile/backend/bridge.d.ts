@@ -6,3 +6,10 @@ declare module 'bridge' {
   export function getDataPath(): string
 }
 declare const __NAIS_VERSION__: string
+declare module 'regexpu-core' {
+  export default function rewritePattern(pattern: string, flags: string, options: Record<string, unknown>): string
+}
+declare module 'unorm' {
+  const unorm: Record<'nfc' | 'nfd' | 'nfkc' | 'nfkd', (text: string) => string>
+  export default unorm
+}

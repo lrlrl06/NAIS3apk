@@ -86,6 +86,7 @@ export class BrowserWindow extends EventEmitter {
     if (options.webPreferences?.preload) {
       windows.push(this)
       markReady()
+      ;(globalThis as { __naisMark?: (line: string) => void }).__naisMark?.('ready')
     }
     return lenient(this)
   }

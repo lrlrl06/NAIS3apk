@@ -1,8 +1,7 @@
-// 안드로이드 내장 Node의 진입점 — 준비를 마친 뒤 원본 메인 프로세스 코드를 그대로 실행한다
+// 뒷단 본체(app.js) — loader가 준비를 마친 뒤 부른다. 원본 메인 프로세스 코드를 그대로 실행한다
 import 'core-js/stable'
 import { existsSync, readdirSync, rmSync } from 'fs'
 import { join } from 'path'
-import * as host from './host'
 import { app } from './shims/electron'
 import './image-server'
 
@@ -19,7 +18,7 @@ function clearStaleLocks(dir: string, depth = 0): void {
 }
 clearStaleLocks(app.getPath('userData'))
 
-process.on('uncaughtException', (error) => host.send('host:error', 'NAIS3', String(error?.stack ?? error)))
-process.on('unhandledRejection', (error) => console.error('unhandledRejection', error))
-
+const mark = (globalThis as { __naisMark?: (line: string) => void }).__naisMark ?? (() => undefined)
+mark('locks cleared')
 require('../../src/main/index')
+mark('main required')
