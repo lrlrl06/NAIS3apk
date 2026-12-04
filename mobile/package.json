@@ -12,6 +12,7 @@
     "@capacitor/cli": "^9.0.0"
   },
   "scripts": {
+    "postinstall": "sed -i \"s/proguard-android.txt/proguard-android-optimize.txt/\" node_modules/capacitor-nodejs/android/build.gradle",
     "build:web": "cd .. && pnpm exec vite build --config mobile/vite.config.ts",
     "build:node": "cd nodejs && npm ci --force --omit=optional --no-audit --no-fund && cd .. && rm -rf www/nodejs && cp -r nodejs www/nodejs",
     "build": "npm run build:web && npm run build:node && cap sync android"
