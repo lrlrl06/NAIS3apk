@@ -2,5 +2,12 @@
   "appId": "io.github.nais3.android",
   "appName": "NAIS3",
   "webDir": "www",
-  "android": { "backgroundColor": "#0d0e13" }
+  "android": {
+    "backgroundColor": "#0d0e13"
+  },
+  "plugins": {
+    "CapacitorNodeJS": {
+      "nodeDir": "nodejs"
+    }
+  }
 }

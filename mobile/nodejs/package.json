@@ -1,0 +1,12 @@
+{
+  "name": "nais3-android-backend",
+  "private": true,
+  "license": "GPL-3.0",
+  "main": "main.js",
+  "dependencies": {
+    "@emnapi/runtime": "1.2.0",
+    "@img/sharp-wasm32": "0.33.5",
+    "node-sqlite3-wasm": "0.8.61",
+    "sharp": "0.33.5"
+  }
+}
