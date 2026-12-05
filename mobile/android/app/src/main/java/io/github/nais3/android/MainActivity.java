@@ -34,7 +34,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NaisHostPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
-        // index.html의 viewport 폭(1080)을 따르도록 한다
+        // index.html의 viewport 폭을 따르도록 한다 (mobile/vite.config.ts)
         WebSettings settings = getBridge().getWebView().getSettings();
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);

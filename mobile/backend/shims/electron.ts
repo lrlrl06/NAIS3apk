@@ -106,12 +106,13 @@ export class BrowserWindow extends EventEmitter {
   webContents = webContents
   constructor(options: { webPreferences?: { preload?: string } } = {}) {
     super()
+    const self = lenient(this)
     if (options.webPreferences?.preload) {
-      windows.push(this)
+      windows.push(self) // 대역을 넣어야 한다 — 맨몸을 넣으면 없는 메서드(setBackgroundColor 등)에서 죽는다
       markReady()
       ;(globalThis as { __naisMark?: (line: string) => void }).__naisMark?.('ready')
     }
-    return lenient(this)
+    return self
   }
   isDestroyed = (): boolean => false
   isMinimized = (): boolean => false

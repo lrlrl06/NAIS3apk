@@ -1,0 +1,201 @@
+/* 폰(펼친 폴드) 전용 화면 보정 — 원본 컴포넌트는 그대로 두고 여기서만 배치와 모양을 바꾼다.
+   원작이 마크업을 바꾸면 아래 선택자가 빗나갈 수 있다: 병합 뒤에는 scripts/dev-server.mjs 로 화면을 확인할 것 */
+
+/* ───────── 배치: 히스토리를 미리보기 아래 가로줄로 ───────── */
+/* 작업 줄 [프롬프트][메인][히스토리] → 왼쪽 열은 프롬프트, 오른쪽 열은 메인 위·히스토리 아래 */
+div.flex.gap-3.px-3.pb-3:has(> main) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+div.flex.gap-3.px-3.pb-3 > div:has(+ main) {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+div.flex.gap-3.px-3.pb-3 > main {
+  grid-column: 2;
+  grid-row: 1;
+}
+div.flex.gap-3.px-3.pb-3 > main ~ div {
+  grid-column: 2;
+  grid-row: 2;
+  width: auto !important;
+  height: 136px !important;
+  margin: 0 !important;
+  clip-path: none !important;
+}
+/* 좁아진 메인 칸 밖으로 내용이 넘치지 않게 한다 (PC는 창 최소 폭이 넉넉해 문제가 없던 부분) */
+div.flex.gap-3.px-3.pb-3 > main > * {
+  min-width: 0;
+}
+/* 씬 화면 도구줄: 한 줄에 다 안 들어가면 찌그러뜨리지 말고 다음 줄로 넘긴다 */
+main div.flex.items-center.border-b {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+main div.flex.items-center.border-b > :not(.flex-1) {
+  flex-shrink: 0;
+}
+main div.flex.items-center.border-b > .min-w-52 {
+  min-width: 9rem;
+}
+/* 프롬프트 패널을 접었을 때는 두 칸 모두 전체 폭을 쓴다 */
+div.flex.gap-3.px-3.pb-3 > main:first-child,
+div.flex.gap-3.px-3.pb-3 > main:first-child ~ div {
+  grid-column: 1 / span 2;
+}
+div.flex.gap-3.px-3.pb-3 > main ~ div > div {
+  left: 0;
+  width: auto !important;
+}
+/* 히스토리 패널 본체: 머리줄은 왼쪽 세로 칸, 썸네일은 가로로 넘긴다 */
+main ~ div aside {
+  width: 100% !important;
+  flex-direction: row !important;
+  overflow: hidden; /* 썸네일이 둥근 모서리 밖으로 삐져나오지 않게 */
+}
+main ~ div aside > div:first-child {
+  flex-direction: column;
+  justify-content: center;
+  width: 84px;
+  height: auto;
+  padding: 6px 4px;
+  border-bottom: 0;
+  border-right: 1px solid var(--line);
+}
+main ~ div aside > div:first-child > * {
+  margin: 0 !important;
+}
+main ~ div aside .overflow-y-auto {
+  overflow: auto hidden !important;
+}
+main ~ div aside .overflow-y-auto > .grid {
+  display: flex;
+  height: 100%;
+}
+main ~ div aside .overflow-y-auto > .grid > button {
+  flex: none;
+  height: 100%;
+}
+main ~ div aside .overflow-y-auto > .grid > [aria-hidden] {
+  flex: none;
+  width: 1px;
+  height: 100%;
+}
+
+/* ───────── 상단바: 창 버튼은 폰에 없다. 페이지 탭은 왼쪽 도구와 겹치지 않게 오른쪽으로 붙인다 ───────── */
+header.drag > div.no-drag.ml-1:last-child {
+  display: none;
+}
+header.drag > div.pointer-events-none.absolute {
+  justify-content: flex-end;
+  padding-right: 92px;
+}
+header.drag button.no-drag {
+  min-width: 38px;
+  min-height: 34px;
+}
+
+/* ───────── Glass 테마 (설정의 테마 프리셋 'Glass') ─────────
+   어두운 바탕 위에 반투명 유리판. 바탕에는 지금 보고 있는 이미지의 색이 번져 비친다 */
+html[data-preset='glass'] {
+  background: #06070b;
+  /* 밝은 이미지가 비쳐도 글자가 읽히도록 유리에 어두운 색을 먹인다 */
+  --glass: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03)), rgba(13, 15, 21, 0.5);
+  --glass-edge: rgba(255, 255, 255, 0.2);
+  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  --glass-blur: blur(28px) saturate(170%);
+}
+/* body 의 바탕색이 번진 바탕을 덮지 않게 한다 */
+html[data-preset='glass'] body {
+  background: transparent !important;
+}
+html[data-preset='glass'] body::before {
+  content: '';
+  position: fixed;
+  inset: -90px;
+  z-index: -1;
+  background:
+    var(--nais-ambient, none) center / cover no-repeat,
+    radial-gradient(60% 55% at 12% 22%, #a4541a 0%, transparent 70%),
+    radial-gradient(55% 60% at 92% 88%, #26409c 0%, transparent 70%), #0a0b10;
+  filter: blur(64px) saturate(135%) brightness(0.5);
+  transition: background-image 0.8s ease;
+}
+/* 구조용 바탕색을 걷어 내 뒤의 바탕이 비치게 한다 */
+html[data-preset='glass'] #root > .bg-paper,
+html[data-preset='glass'] header.bg-paper,
+html[data-preset='glass'] div.flex.gap-3.bg-paper,
+html[data-preset='glass'] main.bg-paper,
+html[data-preset='glass'] div.bg-paper.absolute.inset-y-0 {
+  background-color: transparent !important;
+}
+/* 유리판: 세 패널 */
+html[data-preset='glass'] .rounded-xl.border.bg-surface {
+  background: var(--glass) !important;
+  border-color: var(--glass-edge) !important;
+  border-radius: 26px !important;
+  box-shadow:
+    var(--glass-shine),
+    0 12px 40px rgba(0, 0, 0, 0.32);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* 유리판 안의 입력칸은 유리를 파낸 어두운 홈으로 */
+html[data-preset='glass'] .rounded-xl.border.bg-surface .bg-paper {
+  background-color: rgba(0, 0, 0, 0.3) !important;
+  border-color: rgba(255, 255, 255, 0.1);
+}
+html[data-preset='glass'] .rounded-xl.border.bg-surface .bg-surface-2,
+html[data-preset='glass'] header .bg-surface-2 {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+}
+html[data-preset='glass'] .rounded-xl.border.bg-surface .rounded-md,
+html[data-preset='glass'] .rounded-xl.border.bg-surface .rounded-lg {
+  border-radius: 14px;
+}
+html[data-preset='glass'] main ~ div aside .grid > button {
+  border-radius: 16px;
+}
+/* 미리보기 이미지도 유리판의 곡률을 따른다 */
+html[data-preset='glass'] main .rounded-xl.border.bg-surface img {
+  border-radius: 18px;
+}
+/* 알약 모양 컨트롤: 페이지 탭, 생성 버튼 */
+html[data-preset='glass'] header nav {
+  background: var(--glass) !important;
+  border-color: var(--glass-edge) !important;
+  box-shadow:
+    var(--glass-shine),
+    0 8px 28px rgba(0, 0, 0, 0.3);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+html[data-preset='glass'] header nav > div.absolute {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: rgba(255, 255, 255, 0.3) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+html[data-preset='glass'] button.bg-accent {
+  border-radius: 999px !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent), white 22%), var(--accent)) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 8px 26px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+/* 떠 있는 것들: 대화상자·메뉴·옆 페이지는 더 짙은 유리 */
+html[data-preset='glass'] [role='dialog'],
+html[data-preset='glass'] [role='menu'],
+html[data-preset='glass'] [role='listbox'],
+html[data-preset='glass'] div.absolute.inset-0.bg-paper.outline-none {
+  background-color: rgba(16, 18, 25, 0.74) !important;
+  border-color: var(--glass-edge) !important;
+  box-shadow:
+    var(--glass-shine),
+    0 24px 70px rgba(0, 0, 0, 0.5);
+  -webkit-backdrop-filter: blur(36px) saturate(170%);
+  backdrop-filter: blur(36px) saturate(170%);
+}
+html[data-preset='glass'] [role='dialog'] {
+  border-radius: 28px !important;
+}
