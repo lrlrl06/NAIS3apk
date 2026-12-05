@@ -1,6 +1,10 @@
 // 모바일 진입점 — 원본 프리로드(src/preload)가 하던 일을 대신한다.
 // window.nais 를 내장 Node의 뒷단에 이어 놓은 뒤 원본 렌더러(main.tsx)를 그대로 띄운다
+import { registerPlugin } from '@capacitor/core'
 import { NodeJS } from 'capacitor-nodejs'
+
+// 네이티브 쪽 도우미 (android/.../NaisHostPlugin.java)
+const Host = registerPlugin<{ pickFiles(options: { multiple: boolean }): Promise<{ paths: string[] }> }>('NaisHost')
 
 type Listener = (payload: unknown) => void
 interface Pending {
@@ -69,15 +73,27 @@ async function copyImage(base64: string): Promise<boolean> {
   }
 }
 
+// 잠깐 떴다 사라지는 안내
+function toast(text: string): void {
+  const box = document.createElement('div')
+  box.style.cssText =
+    'position:fixed;z-index:99999;left:50%;bottom:48px;transform:translateX(-50%);max-width:80vw;' +
+    'padding:14px 22px;border-radius:999px;background:#22252e;color:#f2f2f4;border:1px solid #555;font-size:16px'
+  box.textContent = text
+  document.body.append(box)
+  setTimeout(() => box.remove(), 5000)
+}
+
 const requests: Record<string, (payload: never) => unknown> = {
-  // 파일 선택·저장은 아직 폰용 구현이 없다 — 취소로 답해 원본 흐름이 조용히 끝나게 한다
-  'dialog:open': () => {
-    notice('NAIS3', '파일 불러오기는 아직 준비 중입니다')
-    return { canceled: true, filePaths: [] }
-  },
-  'dialog:save': () => {
-    notice('NAIS3', '파일 내보내기는 아직 준비 중입니다')
-    return { canceled: true }
+  // 시스템 파일 선택기로 고른 파일을 앱 캐시에 복사해 그 경로를 뒷단에 넘긴다
+  async 'dialog:open'({ multiple }: { multiple: boolean }) {
+    try {
+      const { paths } = await Host.pickFiles({ multiple })
+      return { canceled: paths.length === 0, filePaths: paths }
+    } catch (error) {
+      notice('NAIS3', String(error))
+      return { canceled: true, filePaths: [] }
+    }
   },
   'clipboard:image': copyImage
 }
@@ -85,6 +101,7 @@ fromNode('host:request', async (id: number, name: string, payload: never) => {
   void toNode('host:reply', id, await requests[name]?.(payload))
 })
 fromNode('host:error', (title: string, body: string) => notice(title, body))
+fromNode('host:notice', (text: string) => toast(text))
 fromNode('host:openExternal', (url: string) => void window.open(url, '_blank'))
 fromNode('host:reload', () => notice('NAIS3', '변경을 적용하려면 앱을 완전히 닫았다가 다시 열어 주세요'))
 

@@ -1,6 +1,10 @@
 package io.github.nais3.android;
 
+import android.Manifest;
+import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -27,12 +31,21 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        registerPlugin(NaisHostPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         // index.html의 viewport 폭(1080)을 따르도록 한다
         WebSettings settings = getBridge().getWebView().getSettings();
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+
+        // 생성 진행 알림을 보이려면 Android 13부터 알림 권한이 필요하다
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(new String[] { Manifest.permission.POST_NOTIFICATIONS }, 1);
+        }
 
         // 이미지 요청(/__nais/image?…)은 내장 Node의 이미지 서버가 답한다 (mobile/backend/image-server.ts)
         Bridge bridge = getBridge();
@@ -46,6 +59,19 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
+    }
+
+    // 생성 큐가 도는 중에 화면에서 내려가면 상주 서비스로 프로세스를 붙잡고, 돌아오면 놓는다
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (GenerationService.queueRunning(this)) startForegroundService(new Intent(this, GenerationService.class));
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        stopService(new Intent(this, GenerationService.class));
     }
 
     // 요청: "<토큰> <쿼리>\n"   응답: "<상태>\t<길이>\t<content-type>\t<cache-control>\n<본문>"

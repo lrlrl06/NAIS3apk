@@ -1,10 +1,10 @@
 // electron 대역 — 원본 메인 프로세스 코드(src/main)를 고치지 않고 내장 Node에서 돌리기 위한 최소 구현.
 // 창·메뉴처럼 폰에 없는 것은 아무 일도 하지 않고, IPC·경로·대화상자는 host를 거쳐 웹뷰와 잇는다
 import { EventEmitter } from 'events'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'fs'
 import { readFile } from 'fs/promises'
 import { tmpdir } from 'os'
-import { dirname, join } from 'path'
+import { basename, dirname, extname, join } from 'path'
 import { fileURLToPath } from 'url'
 import * as host from '../host'
 
@@ -71,9 +71,32 @@ const windows: BrowserWindow[] = []
 let markReady: () => void
 const mainWindowReady = new Promise<void>((resolve) => (markReady = resolve))
 
+// 큐 상태를 파일로 남긴다 — 네이티브의 상주 서비스(GenerationService)가 읽어 백그라운드 생성을 붙잡고 놓는다
+interface QueueStatus {
+  running: boolean
+  items: { state: string }[]
+}
+let lastQueueStatus = ''
+export function writeQueueStatus(status: QueueStatus): void {
+  const done = status.items.filter((item) => item.state !== 'pending' && item.state !== 'generating').length
+  const text = JSON.stringify({ running: status.running, done, total: status.items.length })
+  if (text === lastQueueStatus) return
+  lastQueueStatus = text
+  try {
+    const file = join(host.dataPath, 'queue-status.json')
+    writeFileSync(`${file}.tmp`, text)
+    renameSync(`${file}.tmp`, file)
+  } catch {
+    // 알림용 부가 정보다 — 실패해도 생성은 계속한다
+  }
+}
+
 const webContents = lenient(
   Object.assign(new EventEmitter(), {
-    send: (channel: string, payload: unknown) => host.send('ipc:event', channel, payload),
+    send(channel: string, payload: unknown) {
+      if (channel === 'queue:changed') writeQueueStatus(payload as QueueStatus)
+      host.send('ipc:event', channel, payload)
+    },
     isDestroyed: () => false,
     getZoomFactor: () => 1
   })
@@ -116,12 +139,38 @@ host.on('ipc:invoke', async (id: number, channel: string, req: unknown) => {
 })
 
 // ── 대화상자·외부 열기 ──
+interface DialogOptions {
+  defaultPath?: string
+  properties?: string[]
+}
+
+// 저장 위치를 고르게 하는 대신 공용 Download/NAIS3 에 겹치지 않는 이름으로 정해 준다
+function savePath(options: DialogOptions): string {
+  const dir = join(getPath('downloads'), 'NAIS3')
+  mkdirSync(dir, { recursive: true })
+  const name = basename(options.defaultPath || 'NAIS3-export')
+  const ext = extname(name)
+  let path = join(dir, name)
+  for (let n = 1; existsSync(path); n++) path = join(dir, `${name.slice(0, name.length - ext.length)} (${n})${ext}`)
+  return path
+}
+
 export const dialog = lenient({
   showErrorBox: (title: string, content: string) => host.send('host:error', title, content),
-  showOpenDialog: (_win: unknown, options: unknown) =>
-    host.request<{ canceled: boolean; filePaths: string[] }>('dialog:open', options),
-  showSaveDialog: (_win: unknown, options: unknown) =>
-    host.request<{ canceled: boolean; filePath?: string }>('dialog:save', options)
+  async showOpenDialog(_win: unknown, options: DialogOptions) {
+    // 안드로이드의 폴더 선택은 파일 경로를 주지 않아 뒷단이 쓸 수 없다
+    if (options.properties?.includes('openDirectory')) {
+      host.send('host:notice', '폰에서는 폴더를 고를 수 없습니다. 이미지는 Pictures/NAIS3 에 저장됩니다')
+      return { canceled: true, filePaths: [] }
+    }
+    const multiple = options.properties?.includes('multiSelections') ?? false
+    return host.request<{ canceled: boolean; filePaths: string[] }>('dialog:open', { multiple })
+  },
+  async showSaveDialog(_win: unknown, options: DialogOptions) {
+    const filePath = savePath(options)
+    host.send('host:notice', `저장 위치: ${filePath.replace('/storage/emulated/0/', '')}`)
+    return { canceled: false, filePath }
+  }
 })
 
 export const shell = lenient({
