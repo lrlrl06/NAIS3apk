@@ -96,106 +96,72 @@ header.drag button.no-drag {
   min-height: 34px;
 }
 
-/* ───────── Glass 테마 (설정의 테마 프리셋 'Glass') ─────────
-   어두운 바탕 위에 반투명 유리판. 바탕에는 지금 보고 있는 이미지의 색이 번져 비친다 */
-html[data-preset='glass'] {
-  background: #06070b;
-  /* 밝은 이미지가 비쳐도 글자가 읽히도록 유리에 어두운 색을 먹인다 */
-  --glass: linear-gradient(135deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.03)), rgba(13, 15, 21, 0.5);
-  --glass-edge: rgba(255, 255, 255, 0.2);
-  --glass-shine: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  --glass-blur: blur(28px) saturate(170%);
+/* ───────── Material 테마 (설정의 테마 프리셋 'Material') ─────────
+   머터리얼 디자인 3의 어두운 화면처럼: 투명·그라데이션·그림자 없이 단색 면의 밝기 차이로만 층을 나눈다.
+   바탕(가장 어두움) → 패널 → 입력칸·컨트롤(가장 밝음). 테두리는 지우고 모서리는 크게 굴린다 */
+html[data-preset='material'] {
+  --m-bg: #111216;
+  --m-panel: #1b1c21;
+  --m-field: #26272d;
+  --m-raised: #303238;
+  --m-outline: #3d3f47;
+  /* 강조색을 패널 색에 섞은 단색 — 선택된 탭·항목의 바탕 */
+  --m-tonal: color-mix(in srgb, var(--accent) 30%, var(--m-panel));
+  --paper: var(--m-bg) !important;
+  --surface: var(--m-panel) !important;
+  --surface-2: var(--m-raised) !important;
+  --line: var(--m-outline) !important;
+  background: var(--m-bg);
 }
-/* body 의 바탕색이 번진 바탕을 덮지 않게 한다 */
-html[data-preset='glass'] body {
-  background: transparent !important;
+/* 패널: 테두리 없이 색으로만 구분 */
+html[data-preset='material'] .rounded-xl.border.bg-surface {
+  border-color: transparent !important;
+  border-radius: 24px !important;
 }
-html[data-preset='glass'] body::before {
-  content: '';
-  position: fixed;
-  inset: -90px;
-  z-index: -1;
-  background:
-    var(--nais-ambient, none) center / cover no-repeat,
-    radial-gradient(60% 55% at 12% 22%, #a4541a 0%, transparent 70%),
-    radial-gradient(55% 60% at 92% 88%, #26409c 0%, transparent 70%), #0a0b10;
-  filter: blur(64px) saturate(135%) brightness(0.5);
-  transition: background-image 0.8s ease;
+/* 패널 안의 입력칸·선택 상자: 한 단계 밝은 단색 */
+html[data-preset='material'] .rounded-xl.border.bg-surface .bg-paper {
+  background-color: var(--m-field) !important;
+  border-color: transparent;
 }
-/* 구조용 바탕색을 걷어 내 뒤의 바탕이 비치게 한다 */
-html[data-preset='glass'] #root > .bg-paper,
-html[data-preset='glass'] header.bg-paper,
-html[data-preset='glass'] div.flex.gap-3.bg-paper,
-html[data-preset='glass'] main.bg-paper,
-html[data-preset='glass'] div.bg-paper.absolute.inset-y-0 {
-  background-color: transparent !important;
-}
-/* 유리판: 세 패널 */
-html[data-preset='glass'] .rounded-xl.border.bg-surface {
-  background: var(--glass) !important;
-  border-color: var(--glass-edge) !important;
-  border-radius: 26px !important;
-  box-shadow:
-    var(--glass-shine),
-    0 12px 40px rgba(0, 0, 0, 0.32);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-/* 유리판 안의 입력칸은 유리를 파낸 어두운 홈으로 */
-html[data-preset='glass'] .rounded-xl.border.bg-surface .bg-paper {
-  background-color: rgba(0, 0, 0, 0.3) !important;
-  border-color: rgba(255, 255, 255, 0.1);
-}
-html[data-preset='glass'] .rounded-xl.border.bg-surface .bg-surface-2,
-html[data-preset='glass'] header .bg-surface-2 {
-  background-color: rgba(255, 255, 255, 0.1) !important;
-}
-html[data-preset='glass'] .rounded-xl.border.bg-surface .rounded-md,
-html[data-preset='glass'] .rounded-xl.border.bg-surface .rounded-lg {
+html[data-preset='material'] .rounded-xl.border.bg-surface .rounded-md,
+html[data-preset='material'] .rounded-xl.border.bg-surface .rounded-lg {
   border-radius: 14px;
 }
-html[data-preset='glass'] main ~ div aside .grid > button {
-  border-radius: 16px;
+html[data-preset='material'] main ~ div aside .grid > button {
+  border-radius: 14px;
 }
-/* 미리보기 이미지도 유리판의 곡률을 따른다 */
-html[data-preset='glass'] main .rounded-xl.border.bg-surface img {
-  border-radius: 18px;
+/* 페이지 탭: 단색 알약 통 안에서 선택된 탭만 강조색 톤으로 */
+html[data-preset='material'] header nav {
+  background: var(--m-panel) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
-/* 알약 모양 컨트롤: 페이지 탭, 생성 버튼 */
-html[data-preset='glass'] header nav {
-  background: var(--glass) !important;
-  border-color: var(--glass-edge) !important;
-  box-shadow:
-    var(--glass-shine),
-    0 8px 28px rgba(0, 0, 0, 0.3);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
+html[data-preset='material'] header nav > div.absolute {
+  background: var(--m-tonal) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
-html[data-preset='glass'] header nav > div.absolute {
-  background: rgba(255, 255, 255, 0.2) !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-html[data-preset='glass'] button.bg-accent {
+/* 생성 버튼: 꽉 찬 단색 알약 */
+html[data-preset='material'] button.bg-accent {
   border-radius: 999px !important;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent), white 22%), var(--accent)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.55),
-    0 8px 26px color-mix(in srgb, var(--accent) 45%, transparent);
+  box-shadow: none !important;
 }
-/* 떠 있는 것들: 대화상자·메뉴·옆 페이지는 더 짙은 유리 */
-html[data-preset='glass'] [role='dialog'],
-html[data-preset='glass'] [role='menu'],
-html[data-preset='glass'] [role='listbox'],
-html[data-preset='glass'] div.absolute.inset-0.bg-paper.outline-none {
-  background-color: rgba(16, 18, 25, 0.74) !important;
-  border-color: var(--glass-edge) !important;
-  box-shadow:
-    var(--glass-shine),
-    0 24px 70px rgba(0, 0, 0, 0.5);
-  -webkit-backdrop-filter: blur(36px) saturate(170%);
-  backdrop-filter: blur(36px) saturate(170%);
+/* 떠 있는 것들: 패널보다 한 단계 밝은 단색 */
+html[data-preset='material'] [role='dialog'],
+html[data-preset='material'] [role='menu'],
+html[data-preset='material'] [role='listbox'] {
+  background-color: var(--m-field) !important;
+  border-color: transparent !important;
+  --paper: var(--m-panel) !important;
+  --surface: var(--m-field) !important;
 }
-html[data-preset='glass'] [role='dialog'] {
+html[data-preset='material'] [role='dialog'] {
   border-radius: 28px !important;
+}
+/* 흐림 효과는 쓰지 않는다 — 대화상자 뒤는 단순히 어둡게만 */
+html[data-preset='material'] [class*='backdrop-blur'] {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
 }

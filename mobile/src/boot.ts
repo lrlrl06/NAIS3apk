@@ -48,13 +48,14 @@ interface Pending {
 interface Setting {
   value: string | null
 }
-// 폰에서 달라지는 설정 기본값: 웹 탭(<webview>)은 쓸 수 없어 늘 숨기고, 처음엔 Glass 다크 테마로 시작한다
+// 폰에서 달라지는 설정 기본값: 웹 탭(<webview>)은 쓸 수 없어 늘 숨기고, 처음엔 Material 다크 테마로 시작한다
 function phoneDefault({ key }: { key: string }, res: Setting): Setting {
   if (key === 'ui_hidden_pages') {
     const hidden = res.value ? (JSON.parse(res.value) as string[]) : []
     return { ...res, value: JSON.stringify([...new Set([...hidden, 'websearch'])]) }
   }
-  if (key === 'ui_theme_preset') return { ...res, value: res.value ?? 'glass' }
+  // 'glass' 는 이전 빌드의 프리셋 이름 — Material 로 잇는다
+  if (key === 'ui_theme_preset') return { ...res, value: !res.value || res.value === 'glass' ? 'material' : res.value }
   if (key === 'ui_theme') return { ...res, value: res.value ?? 'dark' }
   return res
 }
@@ -156,38 +157,31 @@ void toNode('host:hello')
 // 프롬프트 패널 기본 폭을 줄여 이미지 자리를 넓힌다 (원본 기본값 400)
 if (!localStorage.getItem('sidebar_width')) localStorage.setItem('sidebar_width', '360')
 
-// ── Glass 테마: 원본 테마 목록에 프리셋을 더하고, 고른 프리셋을 CSS(mobile.css)가 알 수 있게 표시한다 ──
+// ── Material 테마: 원본 테마 목록에 프리셋을 더하고, 고른 프리셋을 CSS(mobile.css)가 알 수 있게 표시한다 ──
 // window.nais 를 만든 뒤에 불러와야 한다 (스토어가 그것을 쓴다)
-const [{ THEME_PRESETS }, { useThemeStore }, { useGenerationStore }] = await Promise.all([
+const [{ THEME_PRESETS }, { useThemeStore }] = await Promise.all([
   import('@renderer/lib/theme-presets'),
-  import('@renderer/stores/theme-store'),
-  import('@renderer/stores/generation-store')
+  import('@renderer/stores/theme-store')
 ])
 THEME_PRESETS.push({
-  id: 'glass',
-  name: 'Glass',
+  id: 'material',
+  name: 'Material',
   dark: {
-    neutral: '#0b0c11',
-    ink: '#f1f2f6',
-    primary: '#f0a060',
-    accent: '#f0a060',
+    neutral: '#111216',
+    ink: '#e6e6ec',
+    primary: '#f2a468',
+    accent: '#f2a468',
     success: '#8fc49c',
     warning: '#d6c08a',
-    error: '#dc8a80',
+    error: '#e09a90',
     info: '#9db8d0',
     syntaxKeyword: '#b4b8c6',
-    syntaxComment: '#6c7080'
+    syntaxComment: '#70747f'
   }
 })
 const root = document.documentElement
 const markPreset = (): void => void (root.dataset.preset = useThemeStore.getState().presetId)
 useThemeStore.subscribe(markPreset)
 markPreset()
-// 유리 뒤 바탕에 지금 보고 있는 이미지(없으면 최근 이미지)의 색을 번지게 한다
-useGenerationStore.subscribe((state) => {
-  const item = state.history.find((h) => h.filePath === state.viewingFilePath) ?? state.history[0]
-  if (item?.thumbnailUrl) root.style.setProperty('--nais-ambient', `url("${item.thumbnailUrl}")`)
-  else root.style.removeProperty('--nais-ambient')
-})
 
 import('@renderer/main')
